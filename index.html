@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priorizador de Solicitudes · Recylink</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/feather-icons/dist/feather.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gray-25:#FCFCFD; --gray-50:#F9FAFB; --gray-100:#F2F4F7; --gray-200:#E4E7EC;
+  --gray-300:#D0D5DD; --gray-400:#98A2B3; --gray-500:#667085; --gray-600:#475467;
+  --gray-700:#344054; --gray-800:#1D2939; --gray-900:#101828; --gray-950:#0C111D;
+  --primary-200:#B3DFF5; --primary-500:#0083C0; --primary-600:#0069A6; --primary-700:#00528B;
+  --secondary-500:#5925DC; --secondary-600:#4A1FB8; --secondary-200:#D9D6FE;
+  --error:#F04438; --warning:#F79009; --success:#039855;
+  --error-light:#FEE4E2; --warning-light:#FEF0C7; --success-light:#D1FADF;
+  --bg:var(--gray-25); --bg-subtle:var(--gray-50); --bg-muted:var(--gray-100);
+  --border:var(--gray-200); --border-strong:var(--gray-300);
+  --text:var(--gray-900); --text-secondary:var(--gray-600); --text-disabled:var(--gray-400);
+  --brand:var(--primary-600); --brand-hover:var(--primary-500); --brand-pressed:var(--primary-700);
+  --shadow-sm:0 1px 2px rgba(16,24,40,0.05); --shadow-md:0 4px 8px rgba(16,24,40,0.08); --shadow-lg:0 12px 24px rgba(16,24,40,0.10);
+}
+body { font-family:'Plus Jakarta Sans',sans-serif; font-size:16px; color:var(--text); background:var(--bg); -webkit-font-smoothing:antialiased; }
+h1 { font-size:28px; font-weight:700; line-height:1.25; }
+h2 { font-size:24px; font-weight:700; line-height:1.25; }
+h3 { font-size:22px; font-weight:600; line-height:1.3; }
+h4 { font-size:20px; font-weight:600; line-height:1.3; }
+.body-3 { font-size:14px; } .caption { font-size:12px; color:var(--text-secondary); }
+.label { font-size:14px; font-weight:600; display:block; margin-bottom:6px; }
+
+.btn { display:inline-flex; align-items:center; gap:8px; border:none; border-radius:8px; font-family:inherit; font-weight:600; font-size:14px; cursor:pointer; transition:background .15s,opacity .15s; padding:10px 18px; line-height:1; }
+.btn-primary { background:var(--brand); color:#fff; } .btn-primary:hover { background:var(--brand-hover); }
+.btn-primary:disabled { background:var(--gray-200); color:var(--text-disabled); cursor:not-allowed; }
+.btn-secondary { background:transparent; color:var(--brand); border:1.5px solid var(--border); } .btn-secondary:hover { background:var(--bg-subtle); }
+.btn-ghost { background:transparent; color:var(--brand); } .btn-ghost:hover { background:var(--bg-muted); }
+.btn-danger { background:var(--error); color:#fff; }
+.btn-sm { padding:8px 14px; font-size:13px; border-radius:6px; }
+
+.tabs { display:flex; border-bottom:1.5px solid var(--border); }
+.tab { padding:10px 16px; font-size:14px; font-weight:600; color:var(--text-secondary); cursor:pointer; border:none; border-bottom:2px solid transparent; margin-bottom:-1.5px; background:none; font-family:inherit; transition:color .15s; }
+.tab:hover { color:var(--brand); } .tab.active { color:var(--brand); border-bottom-color:var(--brand); }
+
+.card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:24px; }
+.badge { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+.badge-primary { background:var(--primary-200); color:var(--primary-700); }
+.badge-success { background:var(--success-light); color:var(--success); }
+.badge-warning { background:var(--warning-light); color:var(--warning); }
+.badge-gray { background:var(--gray-100); color:var(--gray-700); }
+
+.input { width:100%; padding:10px 14px; border:1.5px solid var(--border); border-radius:8px; font-family:inherit; font-size:14px; color:var(--text); background:#fff; outline:none; transition:border-color .15s; }
+.input:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(0,105,166,0.12); }
+.input::placeholder { color:var(--text-disabled); }
+textarea.input { resize:vertical; min-height:70px; }
+.divider { height:1px; background:var(--border); margin:16px 0; }
+
+/* Layout */
+.wrap { max-width:1180px; margin:0 auto; padding:28px 24px 60px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.brandmark { display:flex; align-items:center; gap:10px; }
+.dot { width:30px; height:30px; border-radius:8px; background:var(--brand); display:flex; align-items:center; justify-content:center; color:#fff; }
+.subtitle { color:var(--text-secondary); font-size:14px; margin-top:2px; }
+.toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 14px; flex-wrap:wrap; }
+
+/* Table */
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:12px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.02em; padding:12px 14px; border-bottom:1.5px solid var(--border); }
+td { padding:14px; border-bottom:1px solid var(--border); font-size:14px; vertical-align:middle; }
+tr.row { cursor:pointer; transition:background .12s; }
+tr.row:hover { background:var(--bg-subtle); }
+.rank-n { width:34px; height:34px; border-radius:8px; background:var(--bg-muted); color:var(--gray-700); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.rank-1 .rank-n { background:var(--brand); color:#fff; }
+.score-pill { font-weight:700; }
+.num { font-variant-numeric:tabular-nums; }
+.center { text-align:center; }
+.muted { color:var(--text-secondary); }
+
+/* Segmented 0/1/3/5 */
+.seg { display:inline-flex; border:1.5px solid var(--border); border-radius:8px; overflow:hidden; }
+.seg button { border:none; background:#fff; font-family:inherit; font-weight:600; font-size:13px; padding:7px 0; width:31px; cursor:pointer; color:var(--text-secondary); border-right:1px solid var(--border); transition:all .12s; display:inline-flex; align-items:center; justify-content:center; }
+.seg button svg.feather, .seg button i[data-feather] { width:12px; height:12px; }
+.seg button:last-child { border-right:none; }
+.seg button.on { background:var(--brand); color:#fff; }
+
+/* Modal */
+.overlay { position:fixed; inset:0; background:rgba(16,24,40,.45); display:none; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto; z-index:50; }
+.overlay.show { display:flex; }
+.modal { background:#fff; border-radius:16px; width:100%; max-width:820px; box-shadow:var(--shadow-lg); }
+.modal-head { display:flex; align-items:flex-start; justify-content:space-between; padding:22px 24px; border-bottom:1px solid var(--border); }
+.modal-body { padding:22px 24px; }
+.icon-btn { background:none; border:none; cursor:pointer; color:var(--text-secondary); padding:4px; border-radius:6px; }
+.icon-btn:hover { background:var(--bg-muted); }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.cse-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.cse-card { border:1px solid var(--border); border-radius:10px; padding:12px; }
+.cse-name { font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+.cse-crit { font-size:12px; color:var(--text-secondary); margin:10px 0 5px; }
+.cli-row { display:grid; grid-template-columns:1.4fr 1.4fr auto auto; gap:10px; align-items:center; margin-bottom:8px; }
+.totrow { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; }
+.tot { flex:1; min-width:150px; border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+.tot .k { font-size:12px; color:var(--text-secondary); font-weight:600; }
+.tot .v { font-size:26px; font-weight:700; margin-top:2px; }
+.tot.brand { background:var(--primary-200); border-color:var(--primary-200); }
+.tot.brand .v { color:var(--primary-700); }
+.field { margin-bottom:14px; }
+i[data-feather], svg.feather { width:16px; height:16px; }
+.icon-btn i[data-feather], .icon-btn svg.feather { width:14px; height:14px; }
+.badge i[data-feather], .badge svg.feather { width:12px; height:12px; }
+.cse-list { margin-top:6px; text-align:left; display:inline-block; min-width:104px; }
+.cl-row { display:flex; justify-content:space-between; gap:12px; font-size:11px; color:var(--text-secondary); padding:2px 0; border-bottom:1px dashed var(--gray-100); font-weight:600; }
+.cl-row:last-child { border-bottom:none; }
+.cl-row b { font-variant-numeric:tabular-nums; color:var(--gray-700); }
+.cl-row.s3 b { color:var(--warning); }
+.cl-row.s5 b { color:var(--success); }
+.cl-row.s0 { opacity:.5; }
+.cl-row.sn { opacity:.45; }
+.cl-row.sn b svg.feather, .cl-row.sn b i[data-feather] { width:10px; height:10px; color:var(--gray-400); }
+.eval-tag { margin-top:4px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:3px; }
+.eval-tag svg.feather, .eval-tag i[data-feather] { width:10px; height:10px; }
+
+/* Loader (skeleton) */
+@keyframes shimmer { 0% { background-position:-420px 0; } 100% { background-position:420px 0; } }
+.skel { height:14px; border-radius:6px; background:linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 37%, var(--gray-100) 63%); background-size:420px 100%; animation:shimmer 1.2s linear infinite; }
+.skel.sm { width:60%; } .skel.xs { width:36px; margin:0 auto; }
+.skel.round { width:34px; height:34px; border-radius:8px; }
+.col-score { display:inline-flex; flex-direction:column; align-items:center; }
+.hint { position:relative; display:inline-flex; align-items:center; gap:3px; cursor:help; }
+.hint i[data-feather], .hint svg.feather { width:11px; height:11px; color:var(--gray-400); }
+.hint::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 7px); left:50%; transform:translateX(-50%) translateY(2px); background:var(--gray-900); color:#fff; font-size:12px; font-weight:500; text-transform:none; letter-spacing:0; line-height:1.45; text-align:center; padding:6px 10px; border-radius:6px; width:max-content; max-width:230px; white-space:normal; box-shadow:var(--shadow-md); opacity:0; pointer-events:none; transition:opacity .1s ease, transform .1s ease; z-index:30; }
+.hint::before { content:''; position:absolute; bottom:calc(100% + 2px); left:50%; transform:translateX(-50%); border:5px solid transparent; border-top-color:var(--gray-900); opacity:0; pointer-events:none; transition:opacity .1s ease; z-index:30; }
+.hint:hover::after, .hint:hover::before { opacity:1; }
+.hint:hover::after { transform:translateX(-50%) translateY(0); }
+.hint.multi::after { text-align:left; white-space:pre-line; max-width:320px; }
+.com-item { border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:var(--bg-subtle); }
+.com-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
+.com-autor { font-weight:700; font-size:13px; }
+.com-fecha { font-size:11px; color:var(--text-disabled); }
+.com-text { font-size:13px; white-space:pre-wrap; }
+.com-form { display:grid; grid-template-columns:170px 1fr auto; gap:8px; align-items:start; margin-top:4px; }
+.com-count { display:inline-flex; align-items:center; gap:3px; font-size:11px; color:var(--text-secondary); font-weight:600; }
+.com-count svg.feather, .com-count i[data-feather] { width:11px; height:11px; }
+.dev-list { padding:2px 0 4px; }
+.dev-table { width:100%; }
+.dev-table th { padding:8px 10px; font-size:11px; border-bottom:1px solid var(--border); }
+.dev-table td { padding:9px 10px; font-size:13px; border-bottom:1px solid var(--border); }
+.dev-table tr:last-child td { border-bottom:none; }
+.dev-table .dev-total td { font-weight:700; border-top:1.5px solid var(--border-strong); }
+.dev-row { display:flex; justify-content:space-between; gap:12px; padding:9px 10px; border-bottom:1px solid var(--border); font-size:14px; }
+.dev-row:last-child { border-bottom:none; }
+.dev-row.total { font-weight:700; border-top:1.5px solid var(--border-strong); }
+.dev-row b { color:var(--brand); font-variant-numeric:tabular-nums; }
+.chev { transition:transform .15s; color:var(--gray-400); }
+.score-total { font-size:22px; font-weight:700; color:var(--gray-900); font-variant-numeric:tabular-nums; line-height:1; }
+.score-total small { font-size:12px; font-weight:600; color:var(--text-disabled); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <div class="brandmark">
+        <span class="dot"><i data-feather="layers"></i></span>
+        <h2>Priorizador de Solicitudes</h2>
+      </div>
+      <div class="subtitle">Operaciones · registro y puntuación de necesidades para Recylink · <span id="syncState" class="caption"></span></div>
+    </div>
+    <button class="btn btn-primary" onclick="openNew()"><i data-feather="plus"></i> Nueva solicitud</button>
+  </div>
+
+  <div class="tabs" style="margin-top:20px;">
+    <button class="tab active" id="tab-rank" onclick="switchTab('rank')">Ranking</button>
+    <button class="tab" id="tab-cli" onclick="switchTab('cli')">Clientes</button>
+    <button class="tab" id="tab-help" onclick="switchTab('help')">Escala de puntuación</button>
+  </div>
+
+  <!-- RANKING -->
+  <div id="view-rank">
+    <div class="toolbar">
+      <div class="muted body-3" id="count"></div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <select class="input" id="fArea" onchange="renderRank()" style="width:auto; padding:9px 10px;"></select>
+        <select class="input" id="fEstado" onchange="renderRank()" style="width:auto; padding:9px 10px;"></select>
+        <div style="position:relative; width:250px;">
+          <i data-feather="search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--gray-400);"></i>
+          <input class="input" id="search" placeholder="Buscar por nombre o detalle…" oninput="renderRank()" style="padding-left:36px;">
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:6px 6px 0;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:56px;">#</th>
+            <th>Solicitud</th>
+            <th>Área</th>
+            <th>Solicita</th>
+            <th>Estado</th>
+            <th class="center"><span class="hint" data-tip="¿Impide que el cliente logre sus objetivos?">Valor <i data-feather="help-circle"></i></span><br><span class="caption">/20</span></th>
+            <th class="center"><span class="hint" data-tip="¿Libera carga al equipo?">Eficiencia <i data-feather="help-circle"></i></span><br><span class="caption">/20</span></th>
+            <th class="center">Total<br><span class="caption">/40</span></th>
+            <th class="center"><span class="hint" data-tip="Suma de (UF del cliente × factor del grado) por cada cliente afectado. Se muestra aparte del ranking.">Métrica <i data-feather="help-circle"></i></span><br><span class="caption">cliente</span></th>
+            <th style="width:60px;"></th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CLIENTES -->
+  <div id="view-cli" style="display:none;">
+    <div class="toolbar">
+      <div class="muted body-3" id="cliCount"></div>
+      <button class="btn btn-primary btn-sm" onclick="openCli()"><i data-feather="plus"></i> Agregar cliente</button>
+    </div>
+    <div class="card" style="padding:6px 6px 0;">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>CSE dueño</th>
+            <th class="center">UF (pago mensual)</th>
+            <th class="center"><span class="hint" data-tip="Σ (UF × factor del grado) sobre todos los desarrollos donde participa. Ordena la tabla.">Aporte UF <i data-feather="help-circle"></i></span></th>
+            <th style="width:90px;"></th>
+          </tr>
+        </thead>
+        <tbody id="cliBody"></tbody>
+      </table>
+    </div>
+    <p class="caption" style="margin-top:12px;">Haz clic en un cliente para ver sus desarrollos y el aporte UF. La UF y el CSE dueño alimentan la métrica de cliente en cada solicitud.</p>
+  </div>
+
+  <!-- HELP -->
+  <div id="view-help" style="display:none;">
+    <div class="grid2" style="margin-top:18px;">
+      <div class="card">
+        <h4 style="margin-bottom:4px;">Valor y Eficiencia</h4>
+        <p class="caption" style="margin-bottom:14px;">Cada CSE (Domingo, Lore, Lica, Rod) puntúa ambos. Se suman los 4 → 0 a 20 por criterio.</p>
+        <p class="body-3"><b>Valor:</b> ¿impide que el cliente logre sus objetivos?</p>
+        <p class="body-3" style="margin-top:4px;"><b>Eficiencia:</b> ¿libera carga al equipo?</p>
+        <div class="divider"></div>
+        <div class="totrow">
+          <span class="badge badge-gray">0 · Nulo</span>
+          <span class="badge badge-gray">1 · Bajo</span>
+          <span class="badge badge-warning">3 · Medio</span>
+          <span class="badge badge-success">5 · Alto</span>
+        </div>
+      </div>
+      <div class="card">
+        <h4 style="margin-bottom:4px;">Impacto por cliente</h4>
+        <p class="caption" style="margin-bottom:14px;">Cada cliente lo puntúa su propio CSE. Métrica = Σ (UF del cliente × factor del grado). Va aparte del ranking.</p>
+        <div id="gradeHelp"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE / PUNTUACIÓN -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div style="flex:1;">
+        <input class="input" id="f_nombre" placeholder="Nombre / detalle de la solicitud" style="font-weight:700; font-size:16px; border-color:transparent; padding-left:0;">
+        <div style="display:grid; grid-template-columns:1fr 1fr 170px; gap:16px; margin-top:8px;">
+          <input class="input" id="f_area" placeholder="Área">
+          <input class="input" id="f_solicita" placeholder="Quién solicita">
+          <select class="input" id="f_estado"></select>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="closeModal()"><i data-feather="x"></i></button>
+    </div>
+    <div class="modal-body">
+
+      <div class="field">
+        <label class="label">Detalle</label>
+        <textarea class="input" id="f_obs" placeholder="Detalle de la solicitud"></textarea>
+      </div>
+
+      <div class="totrow" style="margin-bottom:20px;">
+        <div class="tot"><div class="k">Valor</div><div class="v num"><span id="t_valor">0</span><span class="caption"> /20</span></div></div>
+        <div class="tot"><div class="k">Eficiencia</div><div class="v num"><span id="t_ef">0</span><span class="caption"> /20</span></div></div>
+        <div class="tot brand"><div class="k">Total ranking</div><div class="v num"><span id="t_total">0</span><span class="caption"> /40</span></div></div>
+        <div class="tot"><div class="k">Métrica cliente</div><div class="v num"><span id="t_cli">0.0</span><span class="caption"> UF·f</span></div></div>
+      </div>
+
+      <label class="label">Puntuación por CSE</label>
+      <div class="cse-grid" id="cseGrid"></div>
+
+      <div class="divider"></div>
+      <label class="label">Clientes afectados</label>
+      <p class="caption" style="margin:-4px 0 10px;">El grado lo define el CSE dueño de cada cliente. La UF viene del catálogo.</p>
+      <div id="cliList"></div>
+      <button class="btn btn-secondary btn-sm" onclick="addCliente()" style="margin-top:6px;"><i data-feather="plus"></i> Agregar cliente</button>
+
+      <div class="divider"></div>
+      <div class="field">
+        <label class="label">Comentario del PO</label>
+        <textarea class="input" id="f_po" placeholder="Contexto del Product Owner"></textarea>
+      </div>
+
+      <div class="divider"></div>
+      <label class="label">Comentarios</label>
+      <div id="comList"></div>
+      <div class="com-form" id="comForm">
+        <input class="input" id="com_autor" placeholder="Tu nombre *">
+        <textarea class="input" id="com_texto" placeholder="Escribe un comentario…" style="min-height:42px;"></textarea>
+        <button class="btn btn-secondary btn-sm" onclick="addComment()" style="align-self:end;"><i data-feather="message-circle"></i> Comentar</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:8px;">
+        <button class="btn btn-danger" id="btnDelSol" onclick="delSolicitud(editing.id)" style="display:none;"><i data-feather="trash-2"></i> Eliminar</button>
+        <div style="display:flex; gap:10px; margin-left:auto;">
+          <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-primary" onclick="saveSolicitud()"><i data-feather="check"></i> Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CLIENTE -->
+<div class="overlay" id="overlayCli">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <h4 id="cliTitle">Nuevo cliente</h4>
+      <button class="icon-btn" onclick="closeCli()"><i data-feather="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="label">Nombre del cliente</label>
+        <input class="input" id="c_nombre" placeholder="Ej: Sodimac">
+      </div>
+      <div class="field">
+        <label class="label">CSE dueño</label>
+        <select class="input" id="c_cse"></select>
+      </div>
+      <div class="field">
+        <label class="label">Pago mensual (UF)</label>
+        <input class="input" id="c_uf" type="number" min="0" step="1" placeholder="Ej: 120">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+        <button class="btn btn-secondary" onclick="closeCli()">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveCli()"><i data-feather="check"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======= CONEXIÓN CON GOOGLE SHEETS =======
+   Pega aquí la URL /exec de tu implementación de Apps Script.
+   Si queda vacía, la app funciona con datos de ejemplo locales. */
+const API_URL = 'https://script.google.com/macros/s/AKfycbypeReSIo2Cps7oA07NKxVDGiWKNY-9rwTzy6x_OXsZiVIaoolEHINKwPw4xTjoF4QF2Q/exec';
+
+function setSync(t){ const el=document.getElementById('syncState'); if(el) el.textContent=t; }
+
+let REV = 0; // revisión del servidor sobre la que se hicieron los cambios locales
+
+function applyServer(data){
+  if(Array.isArray(data.clientes))    CLIENTES = data.clientes;
+  if(Array.isArray(data.solicitudes)) solicitudes = data.solicitudes.map(normSol);
+  const fixed = normalizeIds();
+  REV = data.rev||0;
+  nextId    = Math.max(0, ...solicitudes.map(s=>+s.id||0)) + 1;
+  nextCliId = Math.max(0, ...CLIENTES.map(c=>+c.id||0)) + 1;
+  return fixed;
+}
+
+async function apiLoad(){
+  if(!API_URL) { setSync('modo local (sin planilla)'); return false; }
+  try {
+    setSync('cargando…');
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    const fixed = applyServer(data);
+    setSync('sincronizado');
+    if(fixed) apiSave(); // persiste ids reparados (filas pegadas a mano en la planilla sin id)
+    return true;
+  } catch(err){ console.error(err); setSync('sin conexión (datos locales)'); return false; }
+}
+
+let saveTimer=null, dirty=false;
+const payload = () => JSON.stringify({ solicitudes, clientes: CLIENTES, baseRev: REV });
+
+function apiSave(){
+  if(!API_URL) return;
+  dirty = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(doSave, 400);
+}
+
+async function doSave(){
+  try{
+    setSync('guardando…');
+    const res = await fetch(API_URL, { method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: payload() });
+    const resp = await res.json();
+    if(resp.conflict){
+      // otro usuario guardó primero: recargar sus datos, no pisar
+      applyServer(resp.data);
+      dirty = false;
+      if(editing) closeModal();
+      renderRank(); renderClientes();
+      setSync('recargado por conflicto');
+      alert('Otra persona guardó cambios mientras editabas. Se recargaron los datos del servidor: revisa y reaplica tu último cambio.');
+      return;
+    }
+    if(resp.ok){ REV = resp.rev; dirty = false; setSync('guardado'); }
+    else { console.error(resp.error); setSync('error al guardar'); }
+  }catch(err){ console.error(err); setSync('error al guardar'); }
+}
+
+// Último intento de guardado al cerrar/recargar la pestaña
+window.addEventListener('beforeunload', ()=>{
+  if(!API_URL || !dirty) return;
+  clearTimeout(saveTimer);
+  navigator.sendBeacon(API_URL, new Blob([payload()], {type:'text/plain;charset=utf-8'}));
+});
+
+// Repara ids faltantes o duplicados (id 0 = fila creada a mano en la planilla).
+// Devuelve true si hubo cambios que persistir.
+function normalizeIds(){
+  let fixed = false;
+  const seenC = new Set();
+  let maxC = Math.max(0, ...CLIENTES.map(c=>+c.id||0));
+  CLIENTES.forEach(c=>{
+    c.id = +c.id||0;
+    if(!c.id || seenC.has(c.id)){ c.id = ++maxC; fixed = true; }
+    seenC.add(c.id);
+  });
+  const cliIds = new Set(CLIENTES.map(c=>c.id));
+  const seenS = new Set();
+  let maxS = Math.max(0, ...solicitudes.map(s=>+s.id||0));
+  solicitudes.forEach(s=>{
+    s.id = +s.id||0;
+    if(!s.id || seenS.has(s.id)){ s.id = ++maxS; fixed = true; }
+    seenS.add(s.id);
+    const antes = s.clientes.length;
+    s.clientes = s.clientes
+      .map(x=>({clienteId:+x.clienteId, gradoIdx:+x.gradoIdx||0}))
+      .filter(x=>cliIds.has(x.clienteId));
+    if(s.clientes.length !== antes) fixed = true;
+  });
+  return fixed;
+}
+
+// null = sin evaluar; 0 = evaluado como nulo
+function normScore(v){ return (v===null||v===undefined||v==='') ? null : (+v||0); }
+function normSol(s){
+  const scores = blankScores();
+  CSES.forEach(c=>{ if(s.scores && s.scores[c]) scores[c]={valor:normScore(s.scores[c].valor), ef:normScore(s.scores[c].ef)}; });
+  // migración: fila legada con los 8 puntajes en 0 = nunca fue evaluada
+  if(CSES.flatMap(c=>[scores[c].valor, scores[c].ef]).every(v=>v===0))
+    CSES.forEach(c=> scores[c]={valor:null, ef:null});
+  return { id:+s.id, nombre:s.nombre||'', area:s.area||'', solicita:s.solicita||'',
+    estado: ESTADOS.some(e=>e.key===s.estado) ? s.estado : 'nueva',
+    po:s.po||'', obs:s.obs||'', scores, clientes:Array.isArray(s.clientes)?s.clientes:[],
+    comentarios:Array.isArray(s.comentarios)?s.comentarios:[] };
+}
+
+const CSES = ['Domingo','Lore','Lica','Rod'];
+const ESCALA = [0,1,3,5];
+const ESTADOS = [
+  {key:'nueva',      label:'Nueva',         badge:'badge-gray'},
+  {key:'evaluada',   label:'Evaluada',      badge:'badge-primary'},
+  {key:'desarrollo', label:'En desarrollo', badge:'badge-warning'},
+  {key:'entregada',  label:'Entregada',     badge:'badge-success'},
+  {key:'descartada', label:'Descartada',    badge:'badge-gray'},
+];
+const estadoDef = k => ESTADOS.find(e=>e.key===k) || ESTADOS[0];
+const GRADOS = [
+  {label:'Nice to have', factor:0.10, desc:'Mejora menor; no afecta su decisión ni su flujo.'},
+  {label:'Interesante',  factor:0.25, desc:'Ve valor y ahorraría tiempo, pero puede vivir sin ella.'},
+  {label:'Prioritario',  factor:0.40, desc:'Lo solicita activamente; ventaja competitiva clave.'},
+  {label:'Necesario',    factor:0.60, desc:'Fricción real sin esto; determinante para renovar/escalar.'},
+  {label:'Crítico',      factor:1.00, desc:'No puede usar el producto sin esto; deal-breaker.'},
+];
+// Catálogo de clientes (dato de ejemplo). cse = CSE dueño, uf = pago mensual en UF
+let CLIENTES = [
+  {id:1, nombre:'Sodimac',   cse:'Domingo', uf:120},
+  {id:2, nombre:'Falabella', cse:'Lore',    uf:95},
+  {id:3, nombre:'Copec',     cse:'Lica',    uf:80},
+  {id:4, nombre:'Cencosud',  cse:'Domingo', uf:70},
+  {id:5, nombre:'Tottus',    cse:'Rod',     uf:45},
+  {id:6, nombre:'Easy',      cse:'Lore',    uf:38},
+];
+let nextCliId = 7;
+
+function blankScores(){ const s={}; CSES.forEach(c=> s[c]={valor:null, ef:null}); return s; }
+
+let solicitudes = [
+  {id:1, nombre:'Reporte automático de retiros por sucursal', area:'Operaciones', solicita:'Camila (KAM)',
+   po:'Alto pedido en cuentas retail grandes.', obs:'Depende de dato de trazabilidad ya disponible.',
+   scores:{Domingo:{valor:5,ef:3}, Lore:{valor:5,ef:5}, Lica:{valor:3,ef:3}, Rod:{valor:3,ef:1}},
+   clientes:[{clienteId:1,gradoIdx:3},{clienteId:2,gradoIdx:2}]},
+  {id:2, nombre:'Carga masiva de gestores vía Excel', area:'Operaciones', solicita:'Rodrigo',
+   po:'Libera trabajo manual repetitivo del equipo.', obs:'',
+   scores:{Domingo:{valor:1,ef:5}, Lore:{valor:1,ef:3}, Lica:{valor:3,ef:5}, Rod:{valor:1,ef:5}},
+   clientes:[{clienteId:4,gradoIdx:1}]},
+  {id:3, nombre:'Alertas de vencimiento de declaraciones', area:'Cumplimiento', solicita:'Lorena',
+   po:'Evita multas; muy valorado por clientes regulados.', obs:'Requiere calendario normativo.',
+   scores:{Domingo:{valor:5,ef:1}, Lore:{valor:5,ef:3}, Lica:{valor:5,ef:1}, Rod:{valor:3,ef:0}},
+   clientes:[{clienteId:3,gradoIdx:4},{clienteId:5,gradoIdx:2}]},
+];
+let nextId = 4;
+let editing = null; // objeto en edición
+
+const INI = {Domingo:'D', Lore:'L', Lica:'Li', Rod:'R'};
+function scoreCell(s, crit, total){
+  return `<div class="col-score"><div class="score-total">${total}<small> /20</small></div>${cseMini(s,crit)}</div>`;
+}
+function cseMini(s, crit){
+  return `<div class="cse-list">` + CSES.map(c=>{
+    const v = s.scores[c][crit];
+    if(v===null) return `<div class="cl-row sn" title="${c}: sin evaluar"><span>${c}</span><b><i data-feather="slash"></i></b></div>`;
+    return `<div class="cl-row s${v}"><span>${c}</span><b>${v}</b></div>`;
+  }).join('') + `</div>`;
+}
+
+const cli = id => CLIENTES.find(c=>c.id===id);
+const evalCount = s => CSES.filter(c=> s.scores[c].valor!==null && s.scores[c].ef!==null).length;
+function calc(s){
+  let valor=0, ef=0;
+  CSES.forEach(c=>{ valor+=s.scores[c].valor||0; ef+=s.scores[c].ef||0; });
+  let metrica=0;
+  s.clientes.forEach(x=>{ const c=cli(x.clienteId); if(c) metrica += c.uf * GRADOS[x.gradoIdx].factor; });
+  return {valor, ef, total:valor+ef, metrica};
+}
+
+/* ---------- RANKING ---------- */
+function refreshAreaFilter(){
+  const sel = document.getElementById('fArea'); if(!sel) return;
+  const cur = sel.value;
+  const areas = [...new Set(solicitudes.map(s=>(s.area||'').trim()).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todas las áreas</option>' + areas.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  if(areas.includes(cur)) sel.value = cur;
+}
+function renderRank(){
+  refreshAreaFilter();
+  const q  = (document.getElementById('search')?.value||'').trim().toLowerCase();
+  const fa = document.getElementById('fArea')?.value || '';
+  const fe = document.getElementById('fEstado')?.value || 'activas';
+  let list = solicitudes;
+  if(fa) list = list.filter(s => (s.area||'').trim()===fa);
+  if(fe==='activas') list = list.filter(s => !['entregada','descartada'].includes(s.estado));
+  else if(fe!=='todas') list = list.filter(s => s.estado===fe);
+  if(q) list = list.filter(s => (s.nombre||'').toLowerCase().includes(q) || (s.obs||'').toLowerCase().includes(q));
+  const rows = list.map(s=>({s, m:calc(s)})).sort((a,b)=> b.m.total - a.m.total);
+  const body = document.getElementById('rankBody');
+  body.innerHTML = rows.map((r,i)=>{
+    const cls = i===0 ? 'row rank-1' : 'row';
+    const est = estadoDef(r.s.estado);
+    const ev = evalCount(r.s);
+    const evHtml = ev===0
+      ? `<div class="caption eval-tag" style="color:var(--text-disabled);"><i data-feather="slash"></i> Sin evaluar</div>`
+      : `<div class="caption eval-tag" style="color:${ev===4?'var(--success)':'var(--warning)'};">${ev}/4 CSE</div>`;
+    return `<tr class="${cls}" onclick="openEdit(${r.s.id})">
+      <td><div class="rank-n">${i+1}</div></td>
+      <td><b>${esc(r.s.nombre)}</b>${comBadge(r.s)}${r.s.obs?`<div class="caption">${esc(r.s.obs)}</div>`:''}</td>
+      <td><span class="badge badge-gray">${esc(r.s.area||'—')}</span></td>
+      <td class="muted">${esc(r.s.solicita||'')}</td>
+      <td><span class="badge ${est.badge}">${est.label}</span></td>
+      <td class="center">${scoreCell(r.s,'valor',r.m.valor)}</td>
+      <td class="center">${scoreCell(r.s,'ef',r.m.ef)}</td>
+      <td class="center"><span class="badge badge-primary num">${r.m.total}</span>${evHtml}</td>
+      <td class="center num muted">${r.m.metrica.toFixed(1)}</td>
+      <td class="center" style="white-space:nowrap;">
+        <button class="icon-btn" title="Editar"><i data-feather="edit-2"></i></button>
+        <button class="icon-btn" title="Eliminar" onclick="event.stopPropagation();delSolicitud(${r.s.id})"><i data-feather="trash-2"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  if(!rows.length) body.innerHTML = `<tr><td colspan="10" class="center muted" style="padding:28px;">Sin resultados</td></tr>`;
+  document.getElementById('count').textContent = rows.length===solicitudes.length
+    ? `${solicitudes.length} solicitudes registradas`
+    : `${rows.length} de ${solicitudes.length} solicitudes`;
+  feather.replace();
+}
+function esc(t){ return (t||'').replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+function comBadge(s){
+  const coms = s.comentarios||[];
+  if(!coms.length) return '';
+  const MAX = 4, corta = t => t.length>140 ? t.slice(0,140)+'…' : t;
+  let tip = coms.slice(-MAX).map(c=>`${c.autor}: ${corta(c.texto)}`).join('\n');
+  if(coms.length>MAX) tip += `\n+${coms.length-MAX} más…`;
+  return ` <span class="com-count hint multi" data-tip="${esc(tip)}"><i data-feather="message-circle"></i>${coms.length}</span>`;
+}
+
+/* ---------- MODAL ---------- */
+function openNew(){
+  editing = {id:null, nombre:'', area:'', solicita:'', estado:'nueva', po:'', obs:'', scores:blankScores(), clientes:[], comentarios:[]};
+  fillModal(); document.getElementById('overlay').classList.add('show');
+}
+function openEdit(id){
+  const s = solicitudes.find(x=>x.id===id);
+  editing = JSON.parse(JSON.stringify(s));
+  fillModal(); document.getElementById('overlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); editing=null; }
+function delSolicitud(id){
+  const s = solicitudes.find(x=>x.id===id);
+  if(!s) return;
+  if(!confirm(`¿Eliminar la solicitud "${s.nombre}"? Esta acción no se puede deshacer.`)) return;
+  solicitudes = solicitudes.filter(x=>x.id!==id);
+  if(editing && editing.id===id) closeModal();
+  renderRank(); apiSave();
+}
+
+function fillModal(){
+  document.getElementById('f_nombre').value = editing.nombre;
+  document.getElementById('f_area').value = editing.area;
+  document.getElementById('f_solicita').value = editing.solicita;
+  document.getElementById('f_estado').innerHTML = ESTADOS.map(e=>`<option value="${e.key}" ${e.key===editing.estado?'selected':''}>${e.label}</option>`).join('');
+  document.getElementById('f_po').value = editing.po;
+  document.getElementById('f_obs').value = editing.obs;
+  document.getElementById('btnDelSol').style.display = editing.id===null ? 'none' : 'inline-flex';
+  renderCseGrid(); renderCliList(); renderTotals(); renderComments(); feather.replace();
+}
+function renderCseGrid(){
+  document.getElementById('cseGrid').innerHTML = CSES.map(c=>{
+    return `<div class="cse-card">
+      <div class="cse-name"><i data-feather="user"></i> ${c}</div>
+      <div class="cse-crit">Valor</div>${seg(c,'valor')}
+      <div class="cse-crit">Eficiencia</div>${seg(c,'ef')}
+    </div>`;
+  }).join('');
+}
+function seg(cse, crit){
+  const cur = editing.scores[cse][crit];
+  return `<div class="seg">`
+    + `<button class="${cur===null?'on':''}" title="Sin evaluar" onclick="setScore('${cse}','${crit}',null)"><i data-feather="slash"></i></button>`
+    + ESCALA.map(v=>
+      `<button class="${v===cur?'on':''}" onclick="setScore('${cse}','${crit}',${v})">${v}</button>`
+    ).join('') + `</div>`;
+}
+function setScore(cse, crit, v){ editing.scores[cse][crit]=v; renderCseGrid(); renderTotals(); feather.replace(); }
+
+function renderCliList(){
+  const cont = document.getElementById('cliList');
+  if(!editing.clientes.length){ cont.innerHTML = '<div class="caption" style="margin-bottom:8px;">Sin clientes agregados.</div>'; return; }
+  cont.innerHTML = editing.clientes.map((x,i)=>{
+    const c = cli(x.clienteId);
+    const opts = CLIENTES.map(o=>`<option value="${o.id}" ${o.id===x.clienteId?'selected':''}>${o.nombre} (${o.cse} · ${o.uf} UF)</option>`).join('');
+    const gopts = GRADOS.map((g,gi)=>`<option value="${gi}" ${gi===x.gradoIdx?'selected':''}>${g.label} · ${g.factor.toFixed(2)}</option>`).join('');
+    const aporte = (c? c.uf*GRADOS[x.gradoIdx].factor : 0).toFixed(1);
+    return `<div class="cli-row">
+      <select class="input" onchange="setCli(${i},this.value)">${opts}</select>
+      <select class="input" onchange="setGrado(${i},this.value)">${gopts}</select>
+      <span class="badge badge-gray num" title="UF × factor">${aporte}</span>
+      <button class="icon-btn" onclick="delCli(${i})"><i data-feather="trash-2"></i></button>
+    </div>`;
+  }).join('');
+  feather.replace();
+}
+function addCliente(){ const used=editing.clientes.map(x=>x.clienteId); const free=CLIENTES.find(c=>!used.includes(c.id))||CLIENTES[0]; editing.clientes.push({clienteId:free.id, gradoIdx:0}); renderCliList(); renderTotals(); }
+function setCli(i,v){ editing.clientes[i].clienteId=+v; renderCliList(); renderTotals(); }
+function setGrado(i,v){ editing.clientes[i].gradoIdx=+v; renderCliList(); renderTotals(); }
+function delCli(i){ editing.clientes.splice(i,1); renderCliList(); renderTotals(); }
+
+function renderTotals(){
+  const m = calc(editing);
+  document.getElementById('t_valor').textContent = m.valor;
+  document.getElementById('t_ef').textContent = m.ef;
+  document.getElementById('t_total').textContent = m.total;
+  document.getElementById('t_cli').textContent = m.metrica.toFixed(1);
+}
+function saveSolicitud(){
+  editing.nombre = document.getElementById('f_nombre').value.trim() || 'Sin título';
+  editing.area = document.getElementById('f_area').value.trim();
+  editing.solicita = document.getElementById('f_solicita').value.trim();
+  editing.estado = document.getElementById('f_estado').value;
+  editing.po = document.getElementById('f_po').value.trim();
+  editing.obs = document.getElementById('f_obs').value.trim();
+  if(editing.id===null){ editing.id = nextId++; solicitudes.push(editing); }
+  else {
+    const idx = solicitudes.findIndex(s=>s.id===editing.id);
+    editing.comentarios = solicitudes[idx].comentarios; // comentarios viven en el objeto real, no en el buffer
+    solicitudes[idx]=editing;
+  }
+  closeModal(); renderRank(); apiSave();
+}
+
+/* ---------- COMENTARIOS ---------- */
+let editingComId = null;
+const solReal = () => solicitudes.find(s=>s.id===editing.id);
+function fmtFecha(iso){
+  const d = new Date(iso); if(isNaN(d)) return '';
+  const p = n=>String(n).padStart(2,'0');
+  return `${p(d.getDate())}-${p(d.getMonth()+1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function renderComments(){
+  const list = document.getElementById('comList');
+  const form = document.getElementById('comForm');
+  if(editing.id===null){
+    list.innerHTML = '<div class="caption" style="margin-bottom:8px;">Guarda la solicitud para poder comentar.</div>';
+    form.style.display = 'none'; return;
+  }
+  form.style.display = 'grid';
+  document.getElementById('com_autor').value ||= localStorage.getItem('prz_autor') || '';
+  const s = solReal();
+  const coms = s?.comentarios || [];
+  list.innerHTML = coms.length ? coms.map(c=>{
+    if(c.id===editingComId){
+      return `<div class="com-item">
+        <div class="com-head"><span class="com-autor">${esc(c.autor)}</span></div>
+        <textarea class="input" id="com_edit_${c.id}" style="min-height:56px;">${esc(c.texto)}</textarea>
+        <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="editingComId=null;renderComments()">Cancelar</button>
+          <button class="btn btn-primary btn-sm" onclick="saveComment(${c.id})">Guardar</button>
+        </div></div>`;
+    }
+    return `<div class="com-item">
+      <div class="com-head">
+        <span><span class="com-autor">${esc(c.autor)}</span> <span class="com-fecha">· ${fmtFecha(c.fecha)}${c.editado?' (editado)':''}</span></span>
+        <span style="white-space:nowrap;">
+          <button class="icon-btn" title="Editar" onclick="editingComId=${c.id};renderComments()"><i data-feather="edit-2"></i></button>
+          <button class="icon-btn" title="Eliminar" onclick="delComment(${c.id})"><i data-feather="trash-2"></i></button>
+        </span>
+      </div>
+      <div class="com-text">${esc(c.texto)}</div>
+    </div>`;
+  }).join('') : '<div class="caption" style="margin-bottom:8px;">Sin comentarios aún.</div>';
+  feather.replace();
+}
+function addComment(){
+  const autor = document.getElementById('com_autor').value.trim();
+  const texto = document.getElementById('com_texto').value.trim();
+  if(!autor){ alert('Indica tu nombre para comentar.'); return; }
+  if(!texto){ alert('Escribe un comentario.'); return; }
+  localStorage.setItem('prz_autor', autor);
+  const s = solReal(); if(!s) return;
+  s.comentarios = s.comentarios || [];
+  s.comentarios.push({id:Date.now(), autor, texto, fecha:new Date().toISOString()});
+  document.getElementById('com_texto').value = '';
+  renderComments(); renderRank(); apiSave();
+}
+function saveComment(id){
+  const texto = document.getElementById('com_edit_'+id).value.trim();
+  if(!texto){ alert('El comentario no puede quedar vacío.'); return; }
+  const c = (solReal()?.comentarios||[]).find(x=>x.id===id); if(!c) return;
+  c.texto = texto; c.editado = true;
+  editingComId = null;
+  renderComments(); apiSave();
+}
+function delComment(id){
+  if(!confirm('¿Eliminar este comentario?')) return;
+  const s = solReal(); if(!s) return;
+  s.comentarios = (s.comentarios||[]).filter(x=>x.id!==id);
+  renderComments(); renderRank(); apiSave();
+}
+
+/* ---------- CLIENTES (catálogo) ---------- */
+let editCli = null;
+let expandedCli = new Set();
+function toggleCli(id){ expandedCli.has(id) ? expandedCli.delete(id) : expandedCli.add(id); renderClientes(); }
+function devsForClient(id){
+  const c = cli(id); if(!c) return [];
+  const ranked = solicitudes.map(s=>({s, m:calc(s)})).sort((a,b)=> b.m.total - a.m.total);
+  const out = [];
+  ranked.forEach((r,i)=> r.s.clientes.forEach(x=>{
+    if(x.clienteId===id){
+      const g = GRADOS[x.gradoIdx]||GRADOS[0];
+      out.push({nombre:r.s.nombre, rank:i+1, total:r.m.total, grado:g.label, factor:g.factor, aporte:c.uf*g.factor});
+    }
+  }));
+  return out.sort((a,b)=> b.aporte - a.aporte);
+}
+function renderClientes(){
+  const body = document.getElementById('cliBody');
+  const ordenados = CLIENTES
+    .map(c=>{ const devs = devsForClient(c.id); return {c, devs, subtotal: devs.reduce((a,d)=>a+d.aporte,0)}; })
+    .sort((a,b)=> b.subtotal - a.subtotal);
+  body.innerHTML = ordenados.map(({c, devs, subtotal})=>{
+    const open = expandedCli.has(c.id);
+    let html = `<tr class="row" onclick="toggleCli(${c.id})">
+      <td><span style="display:inline-flex; align-items:center; gap:8px;">
+        <i data-feather="${open?'chevron-down':'chevron-right'}" class="chev"></i>
+        <b>${esc(c.nombre)}</b>
+        <span class="badge badge-gray">${devs.length} desarrollo${devs.length===1?'':'s'}</span></span></td>
+      <td><span class="badge badge-gray"><i data-feather="user"></i> ${esc(c.cse)}</span></td>
+      <td class="center num">${c.uf}</td>
+      <td class="center num"><b>${subtotal.toFixed(1)}</b></td>
+      <td>
+        <button class="icon-btn" title="Editar" onclick="event.stopPropagation();openCli(${c.id})"><i data-feather="edit-2"></i></button>
+        <button class="icon-btn" title="Eliminar" onclick="event.stopPropagation();delClienteCat(${c.id})"><i data-feather="trash-2"></i></button>
+      </td></tr>`;
+    if(open){
+      const inner = devs.length
+        ? `<table class="dev-table">
+            <thead><tr><th>#</th><th>Solicitud</th><th class="center">Total /40</th><th>Grado otorgado</th><th class="center">Factor</th><th class="center">Aporte UF</th></tr></thead>
+            <tbody>` +
+          devs.map(d=>`<tr>
+              <td><div class="rank-n" style="width:26px;height:26px;font-size:12px;">${d.rank}</div></td>
+              <td><b>${esc(d.nombre)}</b></td>
+              <td class="center"><span class="badge badge-primary num">${d.total}</span></td>
+              <td><span class="badge badge-gray">${d.grado}</span></td>
+              <td class="center num muted">${d.factor.toFixed(2)}</td>
+              <td class="center num"><b>${d.aporte.toFixed(1)}</b></td>
+            </tr>`).join('') +
+          `<tr class="dev-total"><td colspan="5">Métrica total del cliente</td><td class="center num"><b>${subtotal.toFixed(1)} UF</b></td></tr>
+            </tbody></table>`
+        : `<div class="caption" style="padding:10px;">Este cliente no está en ningún desarrollo.</div>`;
+      html += `<tr><td colspan="5" style="background:var(--bg-subtle); padding:8px 14px 12px;">${inner}</td></tr>`;
+    }
+    return html;
+  }).join('');
+  document.getElementById('cliCount').textContent = CLIENTES.length + ' clientes en el catálogo';
+  feather.replace();
+}
+function openCli(id){
+  editCli = id!=null ? {...CLIENTES.find(c=>c.id===id)} : {id:null, nombre:'', cse:CSES[0], uf:''};
+  document.getElementById('cliTitle').textContent = id!=null ? 'Editar cliente' : 'Nuevo cliente';
+  document.getElementById('c_nombre').value = editCli.nombre;
+  document.getElementById('c_uf').value = editCli.uf;
+  const cseOpts = CSES.includes(editCli.cse) ? CSES : [editCli.cse, ...CSES];
+  document.getElementById('c_cse').innerHTML = cseOpts.map(c=>`<option ${c===editCli.cse?'selected':''}>${c}</option>`).join('');
+  document.getElementById('overlayCli').classList.add('show'); feather.replace();
+}
+function closeCli(){ document.getElementById('overlayCli').classList.remove('show'); editCli=null; }
+function saveCli(){
+  const nombre = document.getElementById('c_nombre').value.trim();
+  const uf = parseFloat(document.getElementById('c_uf').value) || 0;
+  const cse = document.getElementById('c_cse').value;
+  if(!nombre){ alert('El nombre es obligatorio'); return; }
+  if(editCli.id===null){ CLIENTES.push({id:nextCliId++, nombre, cse, uf}); }
+  else { const c = CLIENTES.find(x=>x.id===editCli.id); c.nombre=nombre; c.cse=cse; c.uf=uf; }
+  closeCli(); renderClientes(); renderRank(); apiSave();
+}
+function delClienteCat(id){
+  const usado = solicitudes.some(s=>s.clientes.some(x=>x.clienteId===id));
+  if(usado && !confirm('Este cliente está usado en solicitudes. ¿Eliminar de todas formas?')) return;
+  CLIENTES = CLIENTES.filter(c=>c.id!==id);
+  solicitudes.forEach(s=> s.clientes = s.clientes.filter(x=>x.clienteId!==id));
+  renderClientes(); renderRank(); apiSave();
+}
+
+/* ---------- TABS / HELP ---------- */
+function switchTab(t){
+  ['rank','cli','help'].forEach(k=>{
+    document.getElementById('tab-'+k).classList.toggle('active', k===t);
+    document.getElementById('view-'+k).style.display = k===t ? 'block':'none';
+  });
+  if(t==='cli') renderClientes();
+}
+function renderHelp(){
+  document.getElementById('gradeHelp').innerHTML = GRADOS.map(g=>
+    `<div style="display:flex; gap:10px; align-items:baseline; margin-bottom:10px;">
+      <span class="badge badge-primary num" style="min-width:44px; justify-content:center;">${g.factor.toFixed(2)}</span>
+      <div><b class="body-3">${g.label}</b><div class="caption">${g.desc}</div></div>
+    </div>`).join('');
+}
+
+function renderLoading(){
+  document.getElementById('count').textContent = 'Cargando solicitudes…';
+  document.getElementById('rankBody').innerHTML = Array.from({length:6}, ()=>`<tr>
+    <td><div class="skel round"></div></td>
+    <td><div class="skel" style="width:75%;"></div><div class="skel sm" style="margin-top:6px; height:10px;"></div></td>
+    <td><div class="skel sm"></div></td>
+    <td><div class="skel sm"></div></td>
+    <td><div class="skel sm"></div></td>
+    <td class="center"><div class="skel xs"></div></td>
+    <td class="center"><div class="skel xs"></div></td>
+    <td class="center"><div class="skel xs"></div></td>
+    <td class="center"><div class="skel xs"></div></td>
+    <td></td>
+  </tr>`).join('');
+}
+async function init(){
+  document.getElementById('fEstado').innerHTML =
+    `<option value="activas">Activas</option><option value="todas">Todos los estados</option>` +
+    ESTADOS.map(e=>`<option value="${e.key}">${e.label}</option>`).join('');
+  renderLoading();
+  await apiLoad();
+  renderRank(); renderHelp(); renderClientes(); feather.replace();
+}
+init();
+</script>
+</body>
+</html>
