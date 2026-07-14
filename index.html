@@ -195,6 +195,7 @@ i[data-feather], svg.feather { width:16px; height:16px; }
           <tr>
             <th style="width:56px;">#</th>
             <th>Solicitud</th>
+            <th style="width:44px;" class="center"><i data-feather="message-circle" style="width:13px;height:13px;"></i></th>
             <th>Área</th>
             <th>Solicita</th>
             <th>Estado</th>
@@ -560,7 +561,8 @@ function renderRank(){
       : `<div class="caption eval-tag" style="color:${ev===4?'var(--success)':'var(--warning)'};">${ev}/4 CSE</div>`;
     return `<tr class="${cls}" onclick="openEdit(${r.s.id})">
       <td><div class="rank-n">${i+1}</div></td>
-      <td><b>${esc(r.s.nombre)}</b>${comBadge(r.s)}${r.s.obs?`<div class="caption">${esc(r.s.obs)}</div>`:''}</td>
+      <td><b>${esc(r.s.nombre)}</b>${r.s.obs?`<div class="caption">${esc(r.s.obs)}</div>`:''}</td>
+      <td class="center">${comBadge(r.s)}</td>
       <td><span class="badge badge-gray">${esc(r.s.area||'—')}</span></td>
       <td class="muted">${esc(r.s.solicita||'')}</td>
       <td><span class="badge ${est.badge}">${est.label}</span></td>
@@ -574,7 +576,7 @@ function renderRank(){
       </td>
     </tr>`;
   }).join('');
-  if(!rows.length) body.innerHTML = `<tr><td colspan="10" class="center muted" style="padding:28px;">Sin resultados</td></tr>`;
+  if(!rows.length) body.innerHTML = `<tr><td colspan="11" class="center muted" style="padding:28px;">Sin resultados</td></tr>`;
   document.getElementById('count').textContent = rows.length===solicitudes.length
     ? `${solicitudes.length} solicitudes registradas`
     : `${rows.length} de ${solicitudes.length} solicitudes`;
@@ -859,6 +861,7 @@ function renderLoading(){
   document.getElementById('rankBody').innerHTML = Array.from({length:6}, ()=>`<tr>
     <td><div class="skel round"></div></td>
     <td><div class="skel" style="width:75%;"></div><div class="skel sm" style="margin-top:6px; height:10px;"></div></td>
+    <td class="center"><div class="skel xs" style="width:20px;"></div></td>
     <td><div class="skel sm"></div></td>
     <td><div class="skel sm"></div></td>
     <td><div class="skel sm"></div></td>
